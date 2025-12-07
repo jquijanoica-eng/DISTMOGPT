@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Distribuidora Istmo - Cotización (Mejorada)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      color: #222;
+    }
+    body { background: #f3f4f6; margin: 0; padding: 1.5rem; display:flex; justify-content:center; }
+    .container { background:#fff; max-width:900px; width:100%; padding:1.5rem 2rem; border-radius:18px; box-shadow:0 10px 25px rgba(15,23,42,0.08); }
+    h1 { text-align:center; margin-top:0; margin-bottom:1.5rem; font-size:1.6rem; letter-spacing:.03em; text-transform:uppercase;}
+    .sub { text-align:center; font-size:.9rem; color:#6b7280; margin-bottom:1.5rem; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap:1rem; margin-bottom:1.5rem;}
+    label { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:#6b7280; display:block; margin-bottom:.25rem; }
+    input[type="text"], input[type="date"], input[type="number"], textarea, select {
+      width:100%; padding:.4rem .6rem; border-radius:10px; border:1px solid #d1d5db; font-size:.9rem; box-sizing:border-box; outline:none; background:#f9fafb;
+    }
+    input:focus, textarea:focus, select:focus { border-color:#6366f1; box-shadow:0 0 0 1px rgba(99,102,241,0.12); background:#fff; }
+    textarea { min-height:80px; resize:vertical; }
+    table { width:100%; border-collapse:collapse; margin-top:1rem; margin-bottom:1rem; font-size:.9rem; }
+    thead { background:#eef2ff; }
+    th, td { padding:.5rem; border:1px solid #e5e7eb; text-align:left; }
+    th { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:#4b5563; }
+    td input { width:100%; border-radius:6px; padding:.3rem .4rem; font-size:.85rem; background:#f9fafb; }
+    .numeric { text-align:right; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:.25rem; padding:.45rem .9rem; border-radius:999px; border:none; font-size:.85rem; cursor:pointer; background:#4f46e5; color:#fff; margin-top:.5rem; transition: transform .08s ease, box-shadow .08s ease, background .15s ease; box-shadow:0 6px 16px rgba(79,70,229,.35); }
+    .btn.secondary { background:#e5e7eb; color:#111827; box-shadow:none; }
+    .actions { display:flex; justify-content:space-between; gap:.75rem; flex-wrap:wrap; margin-top:.5rem; margin-bottom:1rem; }
+    .totales { display:flex; justify-content:flex-end; margin-top:.5rem; margin-bottom:1rem; }
+    .totales-inner { min-width:260px; background:#f9fafb; border-radius:12px; padding:.75rem 1rem; border:1px solid #e5e7eb; }
+    .totales-label { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:#6b7280; display:flex; justify-content:space-between; gap:.5rem; align-items:center; }
+    .totales-valor { text-align:right; font-size:1.1rem; font-weight:700; margin-top:.25rem; }
+    .notas { margin-top:1rem; }
+    .footer { margin-top:1.5rem; padding-top:1rem; border-top:1px solid #e5e7eb; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; font-size:.8rem; color:#6b7280; }
+    .firma { margin-top:2rem; text-align:center; flex:1; }
+    .firma-linea { border-top:1px solid #9ca3af; width:70%; margin:2rem auto .3rem; }
+    .small { padding:.25rem .5rem; font-size:.8rem; border-radius:8px; }
+    @media print {
+      body { background:#fff; padding:0; }
+      .container { box-shadow:none; border-radius:0; max-width:100%; }
+      .actions, .btn { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <h1>Distribuidora Istmo</h1>
+    <div class="sub">Cotización comercial</div>
+
+    <div class="grid" aria-hidden="false">
+      <div>
+        <label for="vendedor">Vendedor</label>
+        <input type="text" id="vendedor" placeholder="Pedro Prueba" value="Pedro Prueba" />
+      </div>
+      <div>
+        <label for="cliente">Cliente</label>
+        <input type="text" id="cliente" placeholder="Nombre del cliente" />
+      </div>
+      <div>
+        <label for="fecha">Fecha</label>
+        <input type="date" id="fecha" />
+      </div>
+      <div>
+        <label for="num-cotizacion">Nº de cotización</label>
+        <input type="text" id="num-cotizacion" placeholder="Ej. COT-2025-001" />
+      </div>
+      <div>
+        <label for="tipo-producto">Tipo de producto</label>
+        <input type="text" id="tipo-producto" placeholder="Ej. Repuestos, consumo, etc." />
+      </div>
+    </div>
+
+    <table aria-label="Items de la cotización">
+      <thead>
+        <tr>
+          <th style="width:12%">Código</th>
+          <th>Descripción</th>
+          <th style="width:12%">Cant.</th>
+          <th style="width:12%">Precio unit.</th>
+          <th style="width:16%">Total</th>
+          <th style="width:5%"></th>
+        </tr>
+      </thead>
+      <tbody id="items-body">
+        <!-- JS generates rows -->
+      </tbody>
+    </table>
+
+    <div class="actions">
+      <div style="display:flex; gap:.5rem; flex-wrap:wrap;">
+        <button id="btn-add-row" class="btn" type="button" title="Añadir línea">+ Añadir línea</button>
+        <button id="btn-clear" class="btn secondary small" type="button" title="Limpiar filas">Limpiar</button>
+        <button id="btn-print" class="btn secondary small" type="button" title="Imprimir / Guardar PDF">Imprimir / PDF</button>
+      </div>
+
+      <div style="display:flex; gap:.5rem; align-items:center;">
+        <button id="btn-save" class="btn small" type="button" title="Guardar en este navegador">Guardar</button>
+        <button id="btn-load" class="btn secondary small" type="button" title="Cargar última cotización guardada">Cargar</button>
+        <button id="btn-export-json" class="btn small" type="button" title="Exportar JSON">JSON</button>
+        <button id="btn-export-csv" class="btn secondary small" type="button" title="Exportar CSV">CSV</button>
+      </div>
+    </div>
+
+    <div class="totales">
+      <div class="totales-inner" aria-live="polite">
+        <div style="display:flex; justify-content:space-between; gap:1rem; align-items:center;">
+          <div style="flex:1">
+            <div class="totales-label">Subtotal <span id="row-count" style="font-weight:500; margin-left:.5rem; color:#374151;"></span></div>
+            <div class="totales-valor" id="subtotal">$ 0.00</div>
+          </div>
+          <div style="width:120px">
+            <label for="discount" class="totales-label" style="margin-bottom:.25rem;">Descuento %</label>
+            <input id="discount" type="number" min="0" step="0.01" value="0" class="small" />
+          </div>
+          <div style="width:120px">
+            <label for="tax" class="totales-label" style="margin-bottom:.25rem;">Impuesto %</label>
+            <input id="tax" type="number" min="0" step="0.01" value="0" class="small" />
+          </div>
+        </div>
+
+        <div style="margin-top:.6rem; border-top:1px dashed #e5e7eb; padding-top:.6rem;">
+          <div style="display:flex; justify-content:space-between;">
+            <div class="totales-label">Descuento</div>
+            <div id="discount-amount" class="totales-valor">$ 0.00</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:.25rem;">
+            <div class="totales-label">Impuesto</div>
+            <div id="tax-amount" class="totales-valor">$ 0.00</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:.5rem;">
+            <div class="totales-label">Total general</div>
+            <div id="total-general" class="totales-valor">$ 0.00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notas">
+      <label for="notas">Notas</label>
+      <textarea id="notas" placeholder="Términos, condiciones, tiempos de entrega, etc."></textarea>
+    </div>
+
+    <div class="footer">
+      <div>
+        <div><strong>Distribuidora Istmo</strong></div>
+        <div>Tel: +507 6870-5115</div>
+        <div>Correo: istmotrader507@gmail.com</div>
+      </div>
+      <div class="firma">
+        <div class="firma-linea"></div>
+        <div>Firma y sello</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Utility: currency formatting
+    function formatMoney(value) {
+      value = Number(value) || 0;
+      return '$ ' + value.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    // DOM refs
+    const tbody = document.getElementById('items-body');
+    const btnAdd = document.getElementById('btn-add-row');
+    const btnClear = document.getElementById('btn-clear');
+    const btnPrint = document.getElementById('btn-print');
+    const btnSave = document.getElementById('btn-save');
+    const btnLoad = document.getElementById('btn-load');
+    const btnExportJson = document.getElementById('btn-export-json');
+    const btnExportCsv = document.getElementById('btn-export-csv');
+
+    const subtotalEl = document.getElementById('subtotal');
+    const totalGeneralEl = document.getElementById('total-general');
+    const discountInput = document.getElementById('discount');
+    const taxInput = document.getElementById('tax');
+    const discountAmountEl = document.getElementById('discount-amount');
+    const taxAmountEl = document.getElementById('tax-amount');
+    const rowCountEl = document.getElementById('row-count');
+
+    // Key names for localStorage
+    const STORAGE_KEY = 'distmo_quote_v1';
+
+    // Create a new row with optional defaults
+    function addRow(defaults = {}) {
+      const tr = document.createElement('tr');
+
+      tr.innerHTML = `
+        <td><input type="text" class="codigo" placeholder="Código" value="${escapeHtml(defaults.codigo||'')}"></td>
+        <td><input type="text" class="descripcion" placeholder="Descripción" value="${escapeHtml(defaults.descripcion||'')}"></td>
+        <td><input type="number" class="qty numeric" min="0" step="1" value="${defaults.cantidad ?? ''}" inputmode="numeric"></td>
+        <td><input type="text" class="price numeric" placeholder="0.00" value="${defaults.precio ?? ''}" inputmode="decimal" aria-label="Precio unitario"></td>
+        <td class="numeric row-total" aria-live="polite">$ 0.00</td>
+        <td class="numeric">
+          <button type="button" class="btn secondary small btn-delete" title="Eliminar línea" aria-label="Eliminar línea">X</button>
+        </td>
+      `;
+
+      // Append then wire events
+      tbody.appendChild(tr);
+
+      const qty = tr.querySelector('.qty');
+      const price = tr.querySelector('.price');
+      const del = tr.querySelector('.btn-delete');
+
+      // Allow formatted price input but store numeric
+      price.addEventListener('input', () => {
+        // accept both numeric and currency-like input
+        const raw = price.value.replace(/[^0-9.,-]/g, '').replace(',', '.');
+        // keep caret behavior simple by not reformatting on every keystroke -- format on blur
+        price.dataset.raw = raw;
+        updateRowTotal(tr);
+      });
+      price.addEventListener('blur', () => {
+        const val = Number((price.dataset.raw || price.value).toString().replace(',', '.')) || 0;
+        price.value = val.toFixed(2);
+        updateRowTotal(tr);
+      });
+
+      qty.addEventListener('input', () => updateRowTotal(tr));
+
+      del.addEventListener('click', () => {
+        if (!confirm('¿Eliminar esta línea?')) return;
+        tr.remove();
+        updateGrandTotal();
+      });
+
+      // keyboard: delete row with Delete key when focused inside row
+      tr.addEventListener('keydown', (e) => {
+        if (e.key === 'Delete') {
+          if (confirm('¿Eliminar esta línea?')) { tr.remove(); updateGrandTotal(); }
+        }
+      });
+
+      updateRowTotal(tr);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function updateRowTotal(row) {
+      const qty = parseFloat(row.querySelector('.qty').value) || 0;
+      let priceRaw = row.querySelector('.price').dataset.raw ?? row.querySelector('.price').value;
+      priceRaw = String(priceRaw).replace(',', '.');
+      const price = parseFloat(priceRaw) || 0;
+      const total = qty * price;
+      row.querySelector('.row-total').textContent = formatMoney(total);
+      updateGrandTotal();
+    }
+
+    function updateGrandTotal() {
+      let sub = 0;
+      const rows = [...tbody.querySelectorAll('tr')];
+      rows.forEach(r => {
+        const qty = parseFloat(r.querySelector('.qty').value) || 0;
+        let p = r.querySelector('.price').dataset.raw ?? r.querySelector('.price').value;
+        p = String(p).replace(',', '.');
+        const price = parseFloat(p) || 0;
+        sub += qty * price;
+      });
+      const discountPct = parseFloat(discountInput.value) || 0;
+      const taxPct = parseFloat(taxInput.value) || 0;
+
+      const discountAmount = (discountPct / 100) * sub;
+      const taxedBase = sub - discountAmount;
+      const taxAmount = (taxPct / 100) * taxedBase;
+      const total = taxedBase + taxAmount;
+
+      subtotalEl.textContent = formatMoney(sub);
+      discountAmountEl.textContent = formatMoney(discountAmount);
+      taxAmountEl.textContent = formatMoney(taxAmount);
+      totalGeneralEl.textContent = formatMoney(total);
+
+      rowCountEl.textContent = rows.length ? `${rows.length} línea(s)` : '0 líneas';
+    }
+
+    // Clear all rows and add a single empty row
+    function clearRows() {
+      tbody.innerHTML = '';
+      addRow();
+      updateGrandTotal();
+    }
+
+    // Save current quote to localStorage
+    function saveQuote() {
+      const data = collectQuote();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      alert('Cotización guardada en este navegador.');
+    }
+
+    // Load quote from localStorage
+    function loadQuote() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) { alert('No se encontró cotización guardada.'); return; }
+      try {
+        const data = JSON.parse(raw);
+        populateFromData(data);
+        alert('Cotización cargada.');
+      } catch (e) {
+        console.error(e);
+        alert('Error al cargar la cotización.');
+      }
+    }
+
+    // Collect quote data into an object
+    function collectQuote() {
+      const rows = [...tbody.querySelectorAll('tr')].map(r => ({
+        codigo: r.querySelector('.codigo').value,
+        descripcion: r.querySelector('.descripcion').value,
+        cantidad: Number(r.querySelector('.qty').value) || 0,
+        precio: Number((r.querySelector('.price').dataset.raw ?? r.querySelector('.price').value).toString().replace(',', '.')) || 0
+      }));
+      return {
+        metadata: {
+          vendedor: document.getElementById('vendedor').value,
+          cliente: document.getElementById('cliente').value,
+          fecha: document.getElementById('fecha').value,
+          numero: document.getElementById('num-cotizacion').value,
+          tipo: document.getElementById('tipo-producto').value,
+          notas: document.getElementById('notas').value,
+          discountPct: Number(discountInput.value) || 0,
+          taxPct: Number(taxInput.value) || 0,
+        },
+        rows
+      };
+    }
+
+    function populateFromData(data) {
+      if (!data) return;
+      document.getElementById('vendedor').value = data.metadata?.vendedor || '';
+      document.getElementById('cliente').value = data.metadata?.cliente || '';
+      document.getElementById('fecha').value = data.metadata?.fecha || '';
+      document.getElementById('num-cotizacion').value = data.metadata?.numero || '';
+      document.getElementById('tipo-producto').value = data.metadata?.tipo || '';
+      document.getElementById('notas').value = data.metadata?.notas || '';
+      discountInput.value = data.metadata?.discountPct ?? 0;
+      taxInput.value = data.metadata?.taxPct ?? 0;
+
+      tbody.innerHTML = '';
+      (data.rows || []).forEach(r => addRow({codigo: r.codigo, descripcion: r.descripcion, cantidad: r.cantidad, precio: r.precio}));
+      if ((data.rows || []).length === 0) addRow();
+      updateGrandTotal();
+    }
+
+    // Export JSON file
+    function exportJson() {
+      const data = collectQuote();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (document.getElementById('num-cotizacion').value || 'cotizacion') + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // Export CSV (simple rows)
+    function exportCsv() {
+      const data = collectQuote();
+      const lines = [];
+      lines.push(['Código','Descripción','Cantidad','Precio unitario','Total'].join(','));
+      data.rows.forEach(r => {
+        const total = (Number(r.cantidad) || 0) * (Number(r.precio) || 0);
+        lines.push([escapeCsv(r.codigo), escapeCsv(r.descripcion), r.cantidad, Number(r.precio).toFixed(2), total.toFixed(2)].join(','));
+      });
+      // Add totals at end
+      lines.push('');
+      lines.push(['Subtotal', '', '', '', subtotalEl.textContent.replace(/[^0-9.-]/g,'')].join(','));
+      lines.push(['Descuento %', data.metadata.discountPct || 0].join(','));
+      lines.push(['Impuesto %', data.metadata.taxPct || 0].join(','));
+      lines.push(['Total', '', '', '', totalGeneralEl.textContent.replace(/[^0-9.-]/g,'')].join(','));
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (document.getElementById('num-cotizacion').value || 'cotizacion') + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeCsv(s) {
+      if (s == null) return '';
+      const str = String(s);
+      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    }
+
+    // Simple initialization: one row
+    addRow();
+
+    // Bind UI
+    btnAdd.addEventListener('click', () => addRow());
+    btnClear.addEventListener('click', () => {
+      if (confirm('Limpiar todas las líneas y reiniciar?')) clearRows();
+    });
+    btnPrint.addEventListener('click', () => window.print());
+    btnSave.addEventListener('click', saveQuote);
+    btnLoad.addEventListener('click', loadQuote);
+    btnExportJson.addEventListener('click', exportJson);
+    btnExportCsv.addEventListener('click', exportCsv);
+
+    // Recalculate when discount or tax changes
+    [discountInput, taxInput].forEach(el => el.addEventListener('input', updateGrandTotal));
+
+    // On page load try to load last quote (optional)
+    (function tryAutoLoad() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        // do not auto-overwrite, but provide hint (user can press load)
+        rowCountEl.textContent = 'Guardada en navegador';
+      } else {
+        updateGrandTotal();
+      }
+    })();
+
+    // Allow dragging Enter key to add row on last input
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        // If focused on a button, ignore; else if focused in last row's description or price, add a new row
+        const active = document.activeElement;
+        if (!active) return;
+        if (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') {
+          // if it's the last row's description or price, add new row
+          const lastRow = tbody.querySelector('tr:last-child');
+          if (lastRow && (lastRow.contains(active))) {
+            // allow Enter to add a new row unless it's a multiline textarea (none here)
+            addRow();
+            // focus newly added row's descripcion
+            const newLast = tbody.querySelector('tr:last-child .descripcion');
+            if (newLast) newLast.focus();
+            e.preventDefault();
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
